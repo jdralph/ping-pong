@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>Ping Pong Tournament</title><meta name="theme-color" content="#1f4fa3"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Ping Pong"><link rel="icon" type="image/svg+xml" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png"></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>Ping Pong Tournament</title><meta name="theme-color" content="#1f4fa3"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Ping Pong"><link rel="icon" type="image/svg+xml" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png"></head><body>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
@@ -22,6 +22,7 @@
   --win:#4fca8f; --warn:#f0a65e; --danger:#ff8a7c; --shadow:none; color-scheme:dark }
 
 *{box-sizing:border-box}
+html,body{touch-action:manipulation}
 [hidden]{display:none!important}
 body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.45;-webkit-text-size-adjust:100%}
 button{font:inherit;color:inherit;cursor:pointer}
@@ -161,7 +162,8 @@ th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute
 td{border-bottom:1px solid var(--line)}
 tr:last-child td{border-bottom:0}
 th:nth-child(-n+2),td:nth-child(-n+2){text-align:left}
-td.tm{white-space:normal;min-width:130px}
+td.tm{white-space:normal;min-width:0;overflow-wrap:anywhere;width:100%}
+th,td{padding:9px 7px}
 td.pos{font-family:var(--display);font-weight:700;font-size:18px;width:44px}
 .places{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);overflow:hidden}
 .place{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px}
@@ -278,6 +280,9 @@ select:focus-visible{outline:2px solid var(--court);outline-offset:2px}
 
 /* Ping pong: live scorer, quick match, head to head, sync */
 button.sync{border:0;background:none;padding:0 0 2px}
+.resrow.pk{grid-template-columns:minmax(0,1fr) auto}
+.resrow.pk .row-btns{flex-wrap:nowrap}
+.resrow.pk .btn .ic,.resrow.pk .btn svg{width:16px;height:16px}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .clk{display:flex;align-items:center;gap:10px;border:1px solid var(--line);background:var(--surface-2);border-radius:12px;padding:8px 10px 8px 12px}
 .clk b{font-family:var(--display);font-size:26px;font-weight:700;line-height:1;margin-right:auto}
@@ -367,11 +372,12 @@ const SEED={seeded:"Seeded",random:"Random Draw",reverse:"Reverse Seeded",drawn:
 /* ---------- State ---------- */
 function exampleTeams(){return [["Mia","Josh"],["Liam","Ava"],["Noah","Zoe"],["Ella","Sam"],["Ruby","Kai"]].map(([a,b])=>({id:uid(),p1:a,p2:b,name:""}));}
 function blankTeams(n){return Array.from({length:n},()=>({id:uid(),p1:"",p2:"",name:""}));}
-function defaultState(){return {v:3,rev:0,ts:0,example:false,roster:[],history:[],quick:null,setup:{name:"Ping Pong Night",mode:"roster",teams:blankTeams(4),picked:[],drawStyle:"auto",format:"double",seeding:"random",reset:true,third:false,rrFinal:true,finals:"gf",bestOf:1,finalsBo:0,pts:11},t:null};}
+function defaultState(){return {v:3,rev:0,ts:0,example:false,roster:[],history:[],quick:null,setup:{name:"Ping Pong Night",mode:"roster",teams:blankTeams(4),picked:[],drawStyle:"auto",format:"double",seeding:"random",reset:true,third:false,rrFinal:true,finals:"gf",bestOf:1,finalsBo:0,pts:11,serve:"std"},t:null};}
 function norm(o){
   const d=defaultState();
   o.roster=Array.isArray(o.roster)?o.roster.filter(p=>p&&p.id&&p.name):[];
   o.history=Array.isArray(o.history)?o.history:[];
+  o.parked=Array.isArray(o.parked)?o.parked:[];
   o.setup=Object.assign({},d.setup,o.setup||{});
   if(!Array.isArray(o.setup.teams)||!o.setup.teams.length) o.setup.teams=blankTeams(4);
   if(!Array.isArray(o.setup.picked)) o.setup.picked=[];
@@ -757,9 +763,9 @@ function viewResults(t,E){
     const L=E.ladder();
     const gs=bestOf(t)>1;
     h+=`<section><div class="sec-h"><h2>Ladder</h2><span class="hint num">${L.complete?"Final":"Provisional"} · ${L.played} of ${L.total} played</span></div>
-      <div class="tbl-wrap"><table><thead><tr><th>Pos</th><th>Player</th><th>P</th><th>W</th><th>L</th>${gs?"<th>Games</th>":""}<th>Pts For</th><th>Agst</th><th>+/−</th></tr></thead><tbody>
-      ${L.rows.map((r,i)=>`<tr><td class="pos">${i+1}</td><td class="tm">${esc(tName(t,r.id))}</td><td>${r.P}</td><td><b>${r.W}</b></td><td>${r.L}</td>${gs?`<td>${r.GW}–${r.GL}</td>`:""}<td>${r.PF}</td><td>${r.PA}</td><td>${r.D>0?"+":""}${r.D}</td></tr>`).join("")}
-      </tbody></table></div><p class="hint">Ranked by wins. Ties are split by head-to-head (two players), then game difference, then point difference, then points won.${(t.opts.finals&&t.opts.finals!=="none")?" Finals: "+FIN[t.opts.finals].name+".":""}</p></section>`;
+      <div class="tbl-wrap"><table><thead><tr><th>#</th><th>Player</th><th>P</th><th>W</th><th>L</th>${gs?"<th>Games</th>":""}<th>Pts</th></tr></thead><tbody>
+      ${L.rows.map((r,i)=>`<tr><td class="pos">${i+1}</td><td class="tm">${esc(tName(t,r.id))}</td><td>${r.P}</td><td><b>${r.W}</b></td><td>${r.L}</td>${gs?`<td>${r.GW}–${r.GL}</td>`:""}<td>${sgn(r.D)}</td></tr>`).join("")}
+      </tbody></table></div><p class="hint">Pts is point difference. Ranked by wins, then head-to-head (two players), game difference, point difference and points won.${(t.opts.finals&&t.opts.finals!=="none")?" Finals: "+FIN[t.opts.finals].name+".":""}</p></section>`;
     if(pl.length) h+=placesHTML(t,pl,[],st);
   } else {
     const placed=new Set(pl.map(p=>p.id));
@@ -770,9 +776,9 @@ function viewResults(t,E){
       const ra=pa?pa.pl:0, rb=pb?pb.pl:0; // still-in teams first
       if(ra!==rb) return ra-rb; return (b.W-a.W)||(a.L-b.L)||(b.D-a.D);});
     const gs=bestOf(t)>1||!!t.opts.finalsBo;
-    h+=`<section><div class="sec-h"><h2>Player Records</h2></div><div class="tbl-wrap"><table><thead><tr><th></th><th>Player</th><th>W</th><th>L</th>${gs?"<th>Games</th>":""}<th>Pts For</th><th>Agst</th><th>+/−</th></tr></thead><tbody>
-      ${rows.map(r=>{const p=pl.find(x=>x.id===r.id);return `<tr><td class="pos">${p?(p.tie?"=":"")+ord(p.pl):"–"}</td><td class="tm">${esc(tName(t,r.id))}</td><td>${r.W}</td><td>${r.L}</td>${gs?`<td>${r.GW}–${r.GL}</td>`:""}<td>${r.PF}</td><td>${r.PA}</td><td>${r.D>0?"+":""}${r.D}</td></tr>`;}).join("")}
-      </tbody></table></div><p class="hint">W and L are matches. Points count only games with scores entered.</p></section>`;
+    h+=`<section><div class="sec-h"><h2>Player Records</h2></div><div class="tbl-wrap"><table><thead><tr><th></th><th>Player</th><th>W</th><th>L</th>${gs?"<th>Games</th>":""}<th>Pts</th></tr></thead><tbody>
+      ${rows.map(r=>{const p=pl.find(x=>x.id===r.id);return `<tr><td class="pos">${p?(p.tie?"=":"")+ord(p.pl):"–"}</td><td class="tm">${esc(tName(t,r.id))}</td><td>${r.W}</td><td>${r.L}</td>${gs?`<td>${r.GW}–${r.GL}</td>`:""}<td>${sgn(r.D)}</td></tr>`;}).join("")}
+      </tbody></table></div><p class="hint">W and L are matches. Pts is point difference, from games with scores entered.</p></section>`;
   }
   const vis=t.matches.filter(m=>E.status(m.id)==="done").sort((a,b)=>E.gno[b.id]-E.gno[a.id]);
   h+=`<section><div class="sec-h"><h2>Match Results</h2></div>${vis.length?resultList(t,E,vis):`<p class="hint">No results yet. Score matches on the Score tab.</p>`}</section>`;
@@ -824,9 +830,11 @@ function bestOf(t,id){
   return base;
 }
 /* Serve: changes every 2 points (every 5 when playing to 21), then every point from deuce */
-function serverAt(fs,n,T){
+function serveRule(t){return ((t&&t.opts)||{}).serve==="first1"?"first1":"std";}
+function serverAt(fs,n,T,rule){
   if(fs==null) return null;
   const turn=T>=21?5:2, dz=2*(T-1);
+  if(rule==="first1"&&n<dz) return n<1?fs:(Math.floor((n-1)/turn)%2===0?1-fs:fs);   // first server gets 1, then 2 each
   if(n<dz) return Math.floor(n/turn)%2===0?fs:1-fs;
   return (n-dz)%2===0?fs:1-fs;
 }
@@ -834,7 +842,34 @@ function gameOver(a,b,T){return (a>=T||b>=T)&&Math.abs(a-b)>=2;}
 function scoreOf(log){let a=0,b=0; for(const c of (log||"")){if(c==="0") a++; else if(c==="1") b++;} return [a,b];}
 
 /* ---------- Career stats, worked out from every saved tournament, quick match and the one in progress ---------- */
-function allTourneys(){const a=(S.history||[]).slice(); if(S.t&&Object.keys(S.t.results).length) a.push(S.t); return a;}
+function allTourneys(){const a=(S.history||[]).slice(); (S.parked||[]).forEach(x=>{if(Object.keys(x.results||{}).length) a.push(x);}); if(S.t&&Object.keys(S.t.results).length) a.push(S.t); return a;}
+
+/* ---------- Saved tournaments: park the current one and resume it later ---------- */
+function progress(t){try{const E=engine(t), vis=t.matches.filter(m=>["done","ready","wait"].includes(E.status(m.id))); return {done:vis.filter(m=>E.status(m.id)==="done").length,total:vis.length};}catch(e){return {done:0,total:0};}}
+function parkCurrent(){
+  const t=S.t; if(!t) return;
+  const tm={}, lv={};
+  Object.keys(TM).forEach(k=>{if(k.indexOf("q:")!==0){tm[k]=TM[k]; if(TM[k].running){tm[k]=Object.assign({},TM[k],{el:tmElapsed(TM[k]),running:false});} delete TM[k];}});
+  Object.keys(LIVE).forEach(k=>{if(k.indexOf("q:")!==0){lv[k]=LIVE[k]; delete LIVE[k];}});
+  t.parkedAt=Date.now(); t.sTM=tm; t.sLIVE=lv;
+  S.parked.push(t); S.t=null; tmSave(); liveSave();
+}
+function resumeParked(i){
+  const t=S.parked[i]; if(!t) return;
+  if(S.t) parkCurrent();
+  S.parked.splice(S.parked.indexOf(t),1);
+  Object.assign(TM,t.sTM||{}); Object.assign(LIVE,t.sLIVE||{}); delete t.sTM; delete t.sLIVE; delete t.parkedAt;
+  S.t=t; tmSave(); liveSave(); ui.confirm=false; ui.pkdel=null;
+  persist(true); setTab("draw"); toast("Resumed "+(t.name||"tournament"));
+}
+function parkedHTML(){
+  const P=S.parked||[]; if(!P.length) return "";
+  return `<section class="card"><div class="sec-h"><h2>Saved Tournaments</h2><span class="hint num">${P.length}</span></div>
+    <div class="res">${P.map((t,i)=>{const pr=progress(t), when=t.parkedAt?new Date(t.parkedAt).toLocaleDateString(undefined,{day:"numeric",month:"short"}):"";
+      return `<div class="resrow pk"><span style="min-width:0"><span class="meta">${esc(FMT[t.format]||"")} · ${t.teams.length} players${when?" · saved "+esc(when):""}</span><br><span class="line"><b>${esc(t.name||"Tournament")}</b> · ${pr.done} of ${pr.total} played</span></span>
+        <span class="row-btns">${ui.pkdel===i?`<button class="btn sm danger" data-act="pkdelgo:${i}">Delete</button><button class="btn sm" data-act="pkdelno">Keep</button>`:`<button class="btn sm primary" data-act="pkgo:${i}">${S.t?"Switch":"Resume"}</button><button class="btn sm" data-act="pkdel:${i}" aria-label="Delete">${ICONS.x}</button>`}</span></div>`;}).join("")}</div>
+    <p class="hint">${S.t?"Switching saves the current tournament here first.":"Pick up where you left off."} Results in saved tournaments count towards player stats.</p></section>`;
+}
 function playerStats(){
   const st={};
   const g=id=>st[id]||(st[id]={id:id,P:0,W:0,L:0,GW:0,GL:0,PF:0,PA:0,PG:0,DG:0,DW:0,MPS:0,CB:0,Ti:0,T:0,BS:0,ev:[],opp:{},elo:1000});
@@ -980,7 +1015,7 @@ function liveStatus(t,id,x,s){
 function liveHTML(t,id,s){
   const x=liveGet(id), T=ptsOf(t), sc=scoreOf(x.log), n=x.log.length, over=gameOver(sc[0],sc[1],T);
   if(x.fs==null) return `<div class="srvpick"><h3>Who Serves First?</h3><div class="pick">${s.map((q,i)=>`<button class="pickbtn" data-act="fs:${i}">${pickLabel(t,q)}<small>Serves first</small></button>`).join("")}</div><button class="link" data-act="fs:toss">Toss for it</button></div>`;
-  const sv=over?null:serverAt(x.fs,n,T);
+  const sv=over?null:serverAt(x.fs,n,T,serveRule(t));
   const st=liveStatus(t,id,x,s);
   return `<div class="live">${s.map((q,i)=>`<button class="ptbtn ${sv===i?"srv":""} ${over&&sc[i]>sc[1-i]?"gw":""}" data-act="pt:${i}" ${over?"disabled":""} aria-label="Point to ${esc(tName(t,q))}">
       <span class="ptn">${pickLabel(t,q)}</span><span class="pts num">${sc[i]}</span><span class="svl">${sv===i?"● Serving":over&&sc[i]>sc[1-i]?"Game":""}</span></button>`).join("")}</div>
@@ -999,11 +1034,13 @@ function applyWin(){   // picking a winner by hand fills in a sensible score
 function openSheet(id){
   const t=CT(); if(!t||sync.readOnly) return; const E=engine(t), st=E.status(id); if(st!=="ready"&&st!=="done") return;
   const o=E.outcome(id);
-  ui.sheet=id; ui.ps=null; ui.pd=null;
+  if(!ui.sheet) ui.y=window.scrollY;
+  ui.sheet=id; ui.ps=null; ui.pd=null; $("#sheet").innerHTML="";
   if(o) ui.draft={w:o.w,s0:o.r.sa||"",s1:o.r.sb||"",t0:true,t1:true,auto:false,orig:o.w,mode:"manual"};
   else {ui.draft={w:null,s0:"",s1:"",t0:false,t1:false,auto:true,orig:null,mode:lsGet(LS+":smode")==="manual"?"manual":"live"};
     if(ui.draft.mode==="live"){const x=liveGet(id); if(x.log) liveSync();}}
   document.body.style.overflow="hidden"; renderSheet();
+  const sh=document.querySelector(".sheet"); if(sh) sh.scrollTop=0;
 }
 function closeSheet(silent){ui.bk=false;ui.sheet=null;ui.draft=null;ui.ps=null;ui.pd=null;ui.pdel=false;ui.perr="";ui.qm=false;document.body.style.overflow=DR?"hidden":"";if(!silent) renderSheet();}
 function clockHTML(t,E,id){
@@ -1087,6 +1124,8 @@ function finishQuick(){
   Object.keys(TM).forEach(k=>{if(k.indexOf("q:")===0) delete TM[k];}); tmSave();
 }
 function saveResult(){
+  try{document.activeElement&&document.activeElement.blur();}catch(e){}
+  const y=ui.y||0; setTimeout(()=>{if(!ui.sheet||ui.y===y) window.scrollTo(0,y);},0);
   const t=CT(), E=engine(t), id=ui.sheet, s=E.sides(id), d=ui.draft; if(!d||!d.w) return;
   const clean=v=>{v=String(v==null?"":v).trim(); return v===""||isNaN(+v)?"":String(Math.max(0,Math.round(+v)));};
   const k=lk(id), x=LIVE[k], sa=clean(d.s0), sb=clean(d.s1);
@@ -1304,7 +1343,7 @@ function startQuick(){
   const q=ui.qd; if(!q||!q.a||!q.b||q.a===q.b||S.quick) return;
   const mk=pid=>{const p=rosterP(pid); return {id:uid(),p1:p?p.name:"",p1id:pid,p2:"",p2id:"",name:""};};
   const teams=[mk(q.a),mk(q.b)];
-  S.quick={name:"Quick Match",quick:true,format:"single",seeding:"seeded",opts:{reset:false,third:false,rrFinal:false,finals:"none",bestOf:q.bo,finalsBo:0,pts:ptsOf({opts:{pts:S.setup.pts}})},teams:teams,slots:teams.map(x=>x.id),matches:buildMatches("single",2,{}),results:{},series:{},created:Date.now()};
+  S.quick={name:"Quick Match",quick:true,format:"single",seeding:"seeded",opts:{reset:false,third:false,rrFinal:false,finals:"none",bestOf:q.bo,finalsBo:0,pts:ptsOf({opts:{pts:S.setup.pts}}),serve:S.setup.serve==="first1"?"first1":"std"},teams:teams,slots:teams.map(x=>x.id),matches:buildMatches("single",2,{}),results:{},series:{},created:Date.now()};
   ui.qd=null; persist(true); ui.qm=true; render(); openSheet(S.quick.matches[0].id);
 }
 function h2hHTML(){
@@ -1535,6 +1574,8 @@ function rulesHTML(su){
   let h=`<section class="card"><div class="step-h"><span class="step-n">${rr?3:4}</span><h2>Match Rules</h2></div>`;
   h+=rrow("Points Per Game",`First to ${T}, win by 2. At ${T-1}–${T-1}, play on until someone leads by 2.`,stp("pts",T,5,21));
   h+=`<div class="rr" style="flex-direction:column;align-items:stretch"><div><b>Match Length</b><p class="hint">${bo===1?"One game decides each match.":"First to "+((bo+1)/2)+" games wins the match."}</p></div><div class="seg" role="group" aria-label="Match length">${[[1,"1 Game"],[3,"Best of 3"],[5,"Best of 5"]].map(([k,l])=>`<button data-act="bo:${k}" aria-pressed="${bo===k}">${l}</button>`).join("")}</div></div>`;
+  const sr=su.serve==="first1"?"first1":"std", turn=T>=21?5:2;
+  h+=`<div class="rr" style="flex-direction:column;align-items:stretch"><div><b>Serving</b><p class="hint">${sr==="std"?`Each player serves ${turn} in a row from the start.`:`The first server serves 1, then each player serves ${turn} in a row.`} At ${T-1}–${T-1}, serve changes every point.</p></div><div class="seg" role="group" aria-label="Serving">${[["std",turn+" Each"],["first1","First Server Gets 1"]].map(([k,l])=>`<button data-act="srv:${k}" aria-pressed="${sr===k}">${l}</button>`).join("")}</div></div>`;
   if(hasFinals(su,realTeams().length)) h+=`<div class="rr" style="flex-direction:column;align-items:stretch"><div><b>Finals Match Length</b><p class="hint">For the Grand Final and other finals matches.</p></div><div class="seg" role="group" aria-label="Finals match length">${[[0,"Same"],[3,"Best of 3"],[5,"Best of 5"]].map(([k,l])=>`<button data-act="fbo:${k}" aria-pressed="${fb===k}">${l}</button>`).join("")}</div></div>`;
   return h+`</section>`;
 }
@@ -1613,7 +1654,7 @@ function realTeams(){return S.setup.teams.filter(x=>(x.p1||"").trim()||x.p1id);}
 function viewSetup(t,E){
   if(t) return setupLive(t,E);
   const su=S.setup, n=realTeams().length;
-  let h="";
+  let h=parkedHTML();
   h+=`<section class="card"><label class="f" for="f-name">Tournament name<input type="text" id="f-name" data-k="name" value="${esc(su.name)}" placeholder="e.g. Friday Ping Pong" autocomplete="off"></label></section>`;
   // Step 1
   const md=su.mode==="pick"||su.mode==="type"?su.mode:"roster";
@@ -1664,7 +1705,7 @@ function setupB(){
   }
   h+=rulesHTML(su);
   const fmin=su.format==="single"?2:3;
-  let errMsg=n<fmin?(n===2?"Double knockout and round robin need 3 or more players. Pick Single Knockout for a head to head.":"Add at least "+fmin+" players to make a draw."):n>8?"This app handles up to 8 players.":"";
+  let errMsg=n<fmin?(n===2?"Double knockout and round robin need 3 or more players. Pick Single Knockout for a head to head.":(fmin===2?"Add at least 2 players to make a draw.":"Add at least 3 players for "+FMT[su.format]+", or 2 for Single Knockout.")):n>8?"This app handles up to 8 players.":"";
   h+=`<section>${errMsg?`<p class="err">${errMsg}</p>`:""}${ui.err?`<p class="err">${esc(ui.err)}</p>`:""}<button class="btn primary big" data-act="create" ${errMsg?"disabled":""}>Create Draw</button></section>`;
   return h;
 }
@@ -1672,7 +1713,7 @@ function sw(k,title,desc){return `<label class="switch" for="o-${k}"><input type
 function parseNames(s){return (s||"").split(/[\n,]+/).map(x=>x.trim()).filter(Boolean);}
 function setupLive(t,E){
   const ro=sync.readOnly, o=t.opts||{};
-  const rules=["First to "+ptsOf(t)]; rules.push(bestOf(t)>1?"Best of "+bestOf(t):"1 Game Matches"); if(o.finalsBo) rules.push("Finals Best of "+o.finalsBo);
+  const rules=["First to "+ptsOf(t)]; rules.push(bestOf(t)>1?"Best of "+bestOf(t):"1 Game Matches"); if(o.finalsBo) rules.push("Finals Best of "+o.finalsBo); if(o.serve==="first1") rules.push("First Server Gets 1");
   let h=`<section class="card"><div class="sec-h"><h2>This Tournament</h2></div>
     <div class="places">
       <div class="place"><span class="hint">Format</span><span><b>${FMT[t.format]}</b></span><span></span></div>
@@ -1686,6 +1727,8 @@ function setupLive(t,E){
     const typed=t.teams.filter(tm=>!tm.p1id);
     if(typed.length) h+=`<section class="card"><div class="sec-h"><h2>Guest Names</h2><span class="hint">Fix spelling any time</span></div><div class="teams">${typed.map((tm,i)=>`<div class="team" style="grid-template-columns:28px minmax(0,1fr)"><span class="tnum">·</span><div class="tfields solo">
       <input type="text" id="g-${tm.id}-p1" data-k="tteam:${tm.id}:p1" value="${esc(tm.p1)}" placeholder="Player name" aria-label="Player name" autocomplete="off"></div></div>`).join("")}</div></section>`;
+    h+=`<section class="card"><div class="sec-h"><h2>Save for Later</h2></div><p class="hint">Pause this tournament to start or resume another. Results so far are kept, and you can pick it up again from Setup.</p><div><button class="btn" data-act="park">Save for Later</button></div></section>`;
+    h+=parkedHTML();
     h+=`<section class="card"><div class="sec-h"><h2>Start Again</h2></div>`;
     if(ui.confirm) h+=`<div class="confirm"><p>Save the results to your players' stats, or throw them away. Either way the draw is cleared and your players stay in Setup so you can reuse them.</p><div class="row-btns"><button class="btn danger" data-act="newgo">Save and Start Again</button><button class="btn danger" data-act="newdrop">Don't Save, Start Again</button><button class="btn" data-act="newno">Keep This Tournament</button></div></div>`;
     else h+=`<p class="hint">Finished, or want a different format? Start a new tournament with the same players.</p><div><button class="btn danger" data-act="new">Start a New Tournament</button></div>`;
@@ -1706,7 +1749,7 @@ function createT(){
   const mn=su.format==="single"?2:3; if(n<mn||n>8){ui.err="Use between "+mn+" and 8 players.";render();return;}
   ui.err="";
   const rr=su.format==="rr", bo=([3,5].indexOf(+su.bestOf)>=0)?+su.bestOf:1, fin=rr?finalsFor(su,n):"none";
-  const opts={reset:!!su.reset,third:!!su.third,rrFinal:fin!=="none",finals:fin,rrCycles:rr?rrCur():null,bestOf:bo,finalsBo:hasFinals(su,n)&&(su.finalsBo===3||su.finalsBo===5)?su.finalsBo:0,pts:ptsOf({opts:{pts:su.pts}})};
+  const opts={reset:!!su.reset,third:!!su.third,rrFinal:fin!=="none",finals:fin,rrCycles:rr?rrCur():null,bestOf:bo,finalsBo:hasFinals(su,n)&&(su.finalsBo===3||su.finalsBo===5)?su.finalsBo:0,pts:ptsOf({opts:{pts:su.pts}}),serve:su.serve==="first1"?"first1":"std"};
   const seeding=su.format==="rr"?"random":(su.seeding==="drawn"&&!su.drawn)?"random":su.seeding;
   S.t={name:su.name||"Tournament",format:su.format,seeding,opts,teams,slots:makeSlots(su.format,seeding,teams),matches:buildMatches(su.format,n,opts),results:{},series:{},created:Date.now()};
   Object.keys(TM).forEach(k=>{if(k.indexOf("q:")!==0) delete TM[k];}); tmSave();
@@ -1788,6 +1831,12 @@ document.addEventListener("click",e=>{
       else if(p[1]==="swap"){if(x.log) break; x.fs=1-(x.fs||0);}
       else x.fs=+p[1];
       liveSave(); unlockAudio(); renderSheet(); break;}
+    case "srv": su.serve=p[1]==="first1"?"first1":"std"; persist(); render(); break;
+    case "park": if(S.t){const nm=S.t.name; parkCurrent(); ui.confirm=false; closeSheet(true); persist(true); setTab("setup"); toast((nm||"Tournament")+" saved for later");} break;
+    case "pkgo": resumeParked(+p[1]); break;
+    case "pkdel": ui.pkdel=+p[1]; render(); break;
+    case "pkdelno": ui.pkdel=null; render(); break;
+    case "pkdelgo": if(S.parked[+p[1]]){S.parked.splice(+p[1],1); ui.pkdel=null; persist(true); render(); toast("Saved tournament deleted");} break;
     case "fbo": su.finalsBo=([3,5].indexOf(+p[1])>=0)?+p[1]:0; persist(); render(); break;
     case "qbo": if(ui.qd){ui.qd.bo=([3,5].indexOf(+p[1])>=0)?+p[1]:1; render();} break;
     case "qstart": startQuick(); break;
@@ -1844,6 +1893,9 @@ document.addEventListener("change",e=>{
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(DR) drawClear(); else if(ui.sheet||ui.ps||ui.bk) closeSheet();}});
 
 if(!["draw","score","results","players","setup"].includes(ui.tab)) ui.tab="setup";
+/* No zooming: blocks pinch zoom on iPhone, which ignores the viewport setting */
+["gesturestart","gesturechange","gestureend"].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
+document.addEventListener("touchmove",e=>{if(e.touches&&e.touches.length>1) e.preventDefault();},{passive:false});
 setInterval(tick,500);
 render();
 connect();
